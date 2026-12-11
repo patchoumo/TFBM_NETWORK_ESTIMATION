@@ -51,4 +51,4 @@ TFBM-II tempering bias
 When we set $\lambda=1.0$, the neural network had a habit of guessing the tempering parameter too low. This mistake was most noticeable when we used Hurst values close to $1/2$. What's interesting is that at $H=1/2$, TFBM-II is basically the same as Brownian motion, no matter what $\lambda$ we use. So at this specific Hurst parameter, the distribution of the process is always the same, no matter how we temper it.
 
 Maintainer
-If you have any questions about the code or how the simulation was set up, just let Prosper Aimé Tchoumo at Iowa State University know by opening a GitHub issue, and they'll do their best to help with your concerns or the results that were found.
+If you have any questions about the code or how the simulation was set up, just let Prosper Aimé Tchoumo at Iowa State University know by opening a GitHub issue, and they will do their best to help with your concerns or the results that were found.
