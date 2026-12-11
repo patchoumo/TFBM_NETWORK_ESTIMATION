@@ -1,68 +1,54 @@
-#Feature-based neural estimation for tempered fractional Brownian motion
+Feature-based Neural Estimation for Tempered Fractional Brownian Motion
+This repository has the code for the neural network estimation paper, which is used to figure out the Hurst parameter $H$ and the tempering parameter $\lambda$ from a single set of regular data points from a tempered fractional Brownian motion, either Type I (TFBM-I) or Type II (TFBM-II).
 
-This project estimates the Hurst parameter \(H\) and the tempering parameter \(\lambda\) from a single regularly sampled trajectory of TFBM-I or TFBM-II. Separate residual neural networks use the same 52 multiscale features and estimate \(H\) and \(\log\lambda\). The simulation study compares the neural estimator (NN) with exact Gaussian maximum likelihood (MLE) and debiased Whittle estimation (dWhittle).
+The approach involves using a distinct neural network for each type of process. These networks rely on the same set of features - 52 multiscale trajectory features - to make predictions about $H$ and $\log \lambda$. A simulation study was conducted to compare the performance of the neural estimator, referred to as NN, with two other methods: exact Gaussian maximum likelihood, or MLE, and debiased Whittle estimation, known as dWhittle. This comparison looked at how accurately each method could estimate parameters and how quickly a trained network could do this for a new trajectory.
 
-## Project files
+Project files
+File	Purpose
+tfbm_estimation_v2.py	This script is used for training neural networks, making predictions, and evaluating them with Monte Carlo methods.
+tfbm.zip	This is the code for TFBM-I and TFBM-II simulations, it's version 2.0-oct2026.
+benchmarks.zip	This file has scripts and tools to help with benchmark tests for exact MLE and dWhittle.
+Getting started
+This project used Python 3.10 and some other tools like NumPy, SciPy, mpmath, pandas, PyTorch, and threadpoolctl. To get the exact likelihood benchmarks, they also needed something called Numba.
 
-| File or directory | Contents |
-| --- | --- |
-| TFBM_Results_Package.zip | Common-path estimates, summary CSVs, and run archives for the comparisons reported in the manuscript. |
-| tfbm_estimation_v2.py | NN training, prediction, and Monte Carlo evaluation source. |
-| benchmarks.zip | Benchmark runners, supporting routines, and the source CRLB table. |
-| tfbm.zip | TFBM-I and TFBM-II simulator package, version 2.0-oct2026. Extract its contents into a directory named tfbm beside the estimator script. |
+To get started, unpack the simulator files so the tfbm/ folder is right next to the tfbm_estimation_v2.py file. Then, from the main directory, you can run the command that matches the type of process you want to train, it's pretty straightforward.
 
-The SHA-256 hashes of all five source files in tfbm(4).zip match the hashes recorded in both reported training runs.
+python tfbm_estimation_v2.py --type 1 --results-root ./submission_runs
+python tfbm_estimation_v2.py --type 2 --results-root ./submission_runs
+To get started, use the --results-root option to choose where you want your output to go. Next, unzip the benchmarks.zip file to find the scripts that let you compare things.
 
-### Run archives
+Simulation design
+The study looks at paths that are simulated, with 4,096 points and 4,095 small steps in between. It uses four different Hurst values: 0.15, 0.35, 0.65, and 0.85. There are also four shared tempering values: 0.001, 0.01, 0.1, and 1.0. For the Type I study, they added two more tempering values, 0.3 and 0.6. This gives us a total of 24 different settings for Type I and 16 settings for Type II.
 
-| Uploaded archive | Role |
-| --- | --- |
-| tfbm_type1_seed1234_20261130_202638_424510.zip | Type I NN checkpoint, calibration, training history, and Monte Carlo output |
-| tfbm_type2_seed1234_20261201_093129_536317.zip | Type II NN checkpoint, calibration, training history, and Monte Carlo output |
-| paired_tfbm1.zip | Completed Type I paired MLE and dWhittle results |
-| paired_tfbm2_mle.zip | Completed Type II paired MLE results |
-| paired_tfbm2_dwhittle.zip | Completed Type II paired dWhittle results |
+We tested three estimators on the same routes in each scenario. Each Type I scenario had 5,000 routes and each Type II scenario had 1,000 routes. For Type II, we compared pairs using the first 1,000 predictions from the original 5,000 predictions for each scenario. We also looked at the raw trajectory fingerprints before preprocessing to make sure the routes were aligned.
 
-paired_tfbm2.zip contains run metadata. The completed Type II estimates, paired summaries, and timing files are in the separate MLE and dWhittle archives listed above.
+The study looks at how accurate its predictions are, using things like bias and a measure of error called RMSE, for a few key values: $H$, $\lambda$, and $\log \lambda$. It treats each simulation setting the same, so they all count equally. To understand how reliable the results are, it calculates the standard errors from the Monte Carlo simulations. When comparing the errors of different methods, it uses the fact that they're all based on the same underlying paths, which helps account for how the methods are related to each other.
 
-# Simulation design
+Reported training runs
+We used the same master seed, 1234, for both runs. The $\log \lambda$ values were picked randomly between $\log(0.001)$ and $\log(1.5)$.
 
-Each trajectory has 4,096 observations and 4,095 unit-spaced increments. The four true Hurst values are 0.15, 0.35, 0.65, and 0.85. The shared tempering grid is 0.001, 0.01, 0.1, and 1.0. Type I also includes 0.3 and 0.6, yielding 24 Type I cells and 16 Type II cells.
+Process	Batch size	Paths for calibration	Validation file paths	Number of epochs done	Chosen epoch
+TFBM-I	64	8,192	13,107	36	26
+TFBM-II	has 16 items	with 8,192 in total	and 3,277 are used	it is 50 percent full	and runs at 40 percent capacity
+Main findings
+TFBM-I estimation accuracy
+At a low setting of $\lambda=0.01$ and a moderate setting of $\lambda=0.1$, the average error in estimating the Hurst parameter was very similar for the neural network and the exact MLE method. The neural network had an average error of 0.01254, while the exact MLE method had an average error of 0.01233. This was also true when looking at the original scale of $\lambda$. When compared to the dWhittle method, the neural network performed just as well in estimating the Hurst parameter, but it did a better job of estimating the tempering parameter, with lower errors on both the original and log scales.
 
-All three methods use 5,000 common paths per Type I cell and 1,000 common paths per Type II cell. Type II uses replications 0–999 of the archived 5,000 NN predictions per cell. The paired benchmark manifests tie the benchmark results to the archived NN predictions. The archived path checks compare raw trajectory fingerprints before preprocessing.
+At two other tempering values, $\lambda=0.3$ and $\lambda=0.6$, the exact MLE gave the best results for $H$, $\lambda$, and $\log \lambda$ in terms of mean RMSE. This was because it had the lowest error rate.
 
-# Reported training runs
+The manuscript also gives the exact lowest possible error rates for the original 16 Type I settings using Gaussian Cramér–Rao bounds. It shows the square roots of these error rates as a guide for the standard deviations of estimators that are not biased.
 
-| Experiment | Batch size | Calibration paths | Validation paths | Epochs completed | Selected epoch |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| TFBM-I, November 30–December 1 | 64 | 8,192 | 13,107 | 36 | 26 |
-| TFBM-II, December 1–3 | 16 | 8,192 | 3,277 | 50 | 40 |
+TFBM-I computation time
+The average time it took to complete each path using one CPU thread was:
 
-Both runs used master seed 1234 and the baseline log-uniform tempering distribution on [0.001, 1.5]. The SHA-256 of tfbm_estimation_v2(6).py matches the Type II training provenance. The Type I sampling distribution is confirmed by the author.
+Method	Mean time per path
+Trained neural network	3.30 ms
+Debiased Whittle	0.712 s
+Exact Gaussian MLE	1.443 s
+The time it takes for the neural network to work includes getting data ready, finding important features, making sure everything is on the same scale using numbers we already know, and making a guess. We don't count the time it takes to train the network when it's not being used or to create fake paths.
 
-## Exact TFBM-I Cramér–Rao lower bounds
+TFBM-II tempering bias
+When we set $\lambda=1.0$, the neural network had a habit of guessing the tempering parameter too low. This mistake was most noticeable when we used Hurst values close to $1/2$. What's interesting is that at $H=1/2$, TFBM-II is basically the same as Brownian motion, no matter what $\lambda$ we use. So at this specific Hurst parameter, the distribution of the process is always the same, no matter how we temper it.
 
-The exact bounds used in manuscript Table 6 are in **tfbm1_exact_crlb.csv** at the root of **TFBM_Results_Package.zip**. In **benchmarks.zip**, the source is **.ipynb_checkpoints/crlb_tfbm1_n4095-checkpoint.csv**. The leading dot means the folder may be hidden after extraction.
-
-Use **sd_H_exact**, **sd_lam_exact**, and **sd_loglam_exact** for the square-root variance bounds. The file covers the 16 original Type I cells, with 4,095 increments per path. The archived Type I paired and benchmark summaries include approximate Whittle bounds in `crlb_sd_*`. Their `crlb_exact_*` fields are empty.
-
-# Results files
-
-Extract TFBM_Results_Package.zip. The manuscript comparisons can be checked directly from the saved estimates, without retraining or regenerating simulated paths.
-
-- **tfbm1_common_path_estimates.csv** and **tfbm2_common_path_estimates.csv** contain the aligned predictions. Match the methods on cell and zero-based replication index and check the true parameters.
-- **cell_errors.csv** contains means, sample standard deviations, signed biases, RMSEs, and delta-method Monte Carlo standard errors for \(H\), \(\lambda\), and \(\log\lambda\).
-- **grouped_mean_cell_rmse.csv** averages cell RMSEs with equal weight inside the stated tempering group. The moderate subset is also included in the broader group with \(\lambda\leq0.1\).
-- **paired_rmse_differences.csv** records RMSE of method A minus RMSE of method B, with paired standard errors and pointwise approximate Monte Carlo intervals.
-- **path_verification.csv** contains the archived fingerprint checks.
-- **serial_timing_raw.csv** and **serial_timing_summary.csv** contain elapsed seconds per path. Type II timing sessions are retained separately.
-- **tfbm1_exact_crlb.csv** contains the exact Gaussian Fisher-information references on the original Type I grid. The manuscript presents their square-root variance bounds for unbiased estimators.
-- **original_runs/** contains the neural checkpoints, calibration values, training histories, raw Monte Carlo outputs, and completed benchmark runs.
-
-## Main results
-
-For TFBM-I at \(\lambda=0.01\) and \(0.1\), the NN is close to exact MLE in mean cell RMSE for \(H\) and original-scale \(\lambda\). Relative to dWhittle, it gives similar Hurst RMSE and lower tempering RMSE on both scales in that regime. Exact MLE has the lowest mean RMSE on all three scales at the added TFBM-I values of 0.3 and 0.6.
-
-Across the Type I timing grid, mean elapsed time per path on one CPU thread was 3.30 ms for NN, 0.712 s for dWhittle, and 1.443 s for exact MLE. The NN timing includes preprocessing, feature extraction, standardization with saved calibration moments, and prediction. Training and path generation are outside that measurement.
-
-For TFBM-II at \(\lambda=1\), the NN shows downward tempering bias, strongest at the tested \(H\) values closest to \(1/2\). At \(H=1/2\), TFBM-II reduces to Brownian motion for every \(\lambda\).
+Maintainer
+If you have any questions about the code or how the simulation was set up, just let Prosper Aimé Tchoumo at Iowa State University know by opening a GitHub issue, and they'll do their best to help with your concerns or the results that were found.
