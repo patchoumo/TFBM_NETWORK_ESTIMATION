@@ -17,14 +17,14 @@ python tfbm_estimation_v2.py --type 1 --results-root ./submission_runs
 python tfbm_estimation_v2.py --type 2 --results-root ./submission_runs
 To get started, use the --results-root option to choose where you want your output to go. Next, unzip the benchmarks.zip file to find the scripts that let you compare things.
 
-Simulation design
+Simulation design: 
 The study looks at paths that are simulated, with 4,096 points and 4,095 small steps in between. It uses four different Hurst values: 0.15, 0.35, 0.65, and 0.85. There are also four shared tempering values: 0.001, 0.01, 0.1, and 1.0. For the Type I study, they added two more tempering values, 0.3 and 0.6. This gives us a total of 24 different settings for Type I and 16 settings for Type II.
 
 We tested three estimators on the same routes in each scenario. Each Type I scenario had 5,000 routes and each Type II scenario had 1,000 routes. For Type II, we compared pairs using the first 1,000 predictions from the original 5,000 predictions for each scenario. We also looked at the raw trajectory fingerprints before preprocessing to make sure the routes were aligned.
 
 The study looks at how accurate its predictions are, using things like bias and a measure of error called RMSE, for a few key values: $H$, $\lambda$, and $\log \lambda$. It treats each simulation setting the same, so they all count equally. To understand how reliable the results are, it calculates the standard errors from the Monte Carlo simulations. When comparing the errors of different methods, it uses the fact that they're all based on the same underlying paths, which helps account for how the methods are related to each other.
 
-Reported training runs
+Reported training runs: 
 We used the same master seed, 1234, for both runs. The $\log \lambda$ values were picked randomly between $\log(0.001)$ and $\log(1.5)$.
 
 Process	Batch size	Paths for calibration	Validation file paths	Number of epochs done	Chosen epoch
