@@ -1,0 +1,220 @@
+{
+  "host": "nova21-gpu-11",
+  "platform": "Linux-5.14.0-570.62.1.el9_6.tuxcare.5.els11.x86_64-x86_64-with-glibc2.34",
+  "methods": [
+    "mle",
+    "dwhittle"
+  ],
+  "cells": [
+    [
+      1,
+      0.15,
+      0.001
+    ],
+    [
+      2,
+      0.15,
+      0.01
+    ],
+    [
+      3,
+      0.15,
+      0.1
+    ],
+    [
+      4,
+      0.15,
+      1.0
+    ],
+    [
+      5,
+      0.35,
+      0.001
+    ],
+    [
+      6,
+      0.35,
+      0.01
+    ],
+    [
+      7,
+      0.35,
+      0.1
+    ],
+    [
+      8,
+      0.35,
+      1.0
+    ],
+    [
+      9,
+      0.65,
+      0.001
+    ],
+    [
+      10,
+      0.65,
+      0.01
+    ],
+    [
+      11,
+      0.65,
+      0.1
+    ],
+    [
+      12,
+      0.65,
+      1.0
+    ],
+    [
+      13,
+      0.85,
+      0.001
+    ],
+    [
+      14,
+      0.85,
+      0.01
+    ],
+    [
+      15,
+      0.85,
+      0.1
+    ],
+    [
+      16,
+      0.85,
+      1.0
+    ],
+    [
+      17,
+      0.15,
+      0.3
+    ],
+    [
+      18,
+      0.15,
+      0.6
+    ],
+    [
+      19,
+      0.35,
+      0.3
+    ],
+    [
+      20,
+      0.35,
+      0.6
+    ],
+    [
+      21,
+      0.65,
+      0.3
+    ],
+    [
+      22,
+      0.65,
+      0.6
+    ],
+    [
+      23,
+      0.85,
+      0.3
+    ],
+    [
+      24,
+      0.85,
+      0.6
+    ]
+  ],
+  "n_mc": 5000,
+  "sample_n": 4095,
+  "workers": 32,
+  "mle_start": "whittle",
+  "whittle_spectral": "alias",
+  "nn_run": "/lustre/hdd/LAS/sabzikar-lab/ptchoumo/ondemand/FINAL_VERSION_TFBM_RESULTS/tfbm_type1_seed1234_20261130_202638_424510",
+  "benchmark_code_sha256": "e13e1e4955dff64692c83a83ffdda728b0637724263508236ca5e31ead9a8814",
+  "estimator_code_sha256": "f5451b5992baa96bf2ef4fa2ae4a84a907954177b4667623deab1e25b25c1de8",
+  "pipeline": {
+    "python": "3.10.2 | packaged by conda-forge | (main, Jan 14 2022, 08:02:09) [GCC 9.4.0]",
+    "platform": "Linux-5.14.0-570.62.1.el9_6.tuxcare.5.els11.x86_64-x86_64-with-glibc2.34",
+    "processor": "x86_64",
+    "hostname": "nova21-gpu-11",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "mpmath": "1.3.0",
+    "pandas": "2.3.3",
+    "torch": "2.5.1+cu121",
+    "cuda_available": true,
+    "cuda_version": "12.1",
+    "device": "cpu",
+    "device_name": "NVIDIA A100-SXM4-80GB",
+    "num_workers": 12,
+    "tfbm_package_file": "/lustre/hdd/LAS/sabzikar-lab/ptchoumo/ondemand/tfbm/__init__.py",
+    "tfbm_package_version": "2.0-oct2026",
+    "script_sha256": "7770bed7e1294ae29a93ca7f332efd84bcb3455ed0c53ba8b32bc3ba2c427104",
+    "tfbm_sha256": {
+      "TFBM.py": "ff5605708dd0bbf136d8d722718261e2ec6a6bb57acce081eadf1784e6425311",
+      "TFBM1.py": "7648b4d28aa9eda4ca5d908c971087f71f14d4118045d2ec6d58b1533b0aca58",
+      "TFBM2.py": "ace6bdc4bcdc8cc8cb0896b692cebed8e95529e7f45e2d33e7a276cc6be8b0e9",
+      "__init__.py": "e3846331f0d5602811ff3f54dd12232bb1ab710faa2658f8861e238c48bdd958",
+      "approx.py": "ea8e0badc492bc7c470f94d122913b9e90140a38d3cdc40f6590f2e542ce859e"
+    },
+    "git_commit": "1df94c3382c7f8bb11e7dd37a26d2adb8912a73e",
+    "git_dirty": true
+  },
+  "config": {
+    "T_len": 4096,
+    "MASTER_SEED": 1234,
+    "batch_size": 64,
+    "epochs": 80,
+    "steps_per_epoch": 2048,
+    "stream_chunk_batches": 64,
+    "calib_size": 8192,
+    "validation_size": 13107,
+    "validation_refresh_epochs": 0,
+    "paper_lr_initial": 1e-06,
+    "paper_lr_warmup_multiplier": 5.0,
+    "paper_lr_warmup_last_epoch": 4,
+    "paper_lr_decay_factor": 0.975,
+    "plateau_patience": 4,
+    "plateau_factor": 0.4,
+    "patience_early_stopping": 10,
+    "weight_decay": 0.0001,
+    "grad_clip": 5.0,
+    "huber_delta_lambda": 0.5,
+    "RESULTS_ROOT": "./FINAL_VERSION_TFBM_RESULTS",
+    "TFBM_TYPE": 1,
+    "TFBM_METHOD": "wood-chan",
+    "allow_approximation": true,
+    "T": 4095.0,
+    "SIM_LAMBDA_FLOOR": 0.001,
+    "SILENCE_TFBM_OUTPUT": true,
+    "lambda_max": 1.5,
+    "n_MC": 5000,
+    "MC_H_GRID": [
+      0.15,
+      0.35,
+      0.65,
+      0.85
+    ],
+    "MC_LAMBDA_GRID": [
+      0.001,
+      0.01,
+      0.1,
+      1.0
+    ],
+    "SAVE_MC_RAW": true,
+    "NUM_WORKERS": 12,
+    "WORKER_BLOCK_SIZE": 16,
+    "N": 4095,
+    "dt": 1.0,
+    "H_min": 0.01,
+    "H_max": 0.99,
+    "lambda_min": 0.001,
+    "log_min": -6.907755278982137,
+    "log_max": 0.4054651081081644
+  },
+  "seed": 12345,
+  "nn_raw_sha256": "17a45e146b873d79c917f9dc483c752ab010894d3a84d2ddfa3b04bebc55704f"
+}
