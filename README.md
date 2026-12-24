@@ -19,7 +19,7 @@ Each run saves its configuration, provenance, training history, checkpoint, cali
 
 ### Simulation package
 
-`tfbm.zip` contains simulator version `2.0-oct2026`.
+`tfbm/` contains simulator version `2.0-oct2026`.
 
 | File in `tfbm/` | Purpose |
 |---|---|
@@ -31,7 +31,7 @@ Each run saves its configuration, provenance, training history, checkpoint, cali
 
 ### Likelihood benchmarks and paired comparisons
 
-`benchmarks.zip` contains the estimation and comparison modules. The manuscript uses `mle` and `dwhittle`. Standard `whittle` is also available for diagnostics.
+`benchmarks/` contains the estimation and comparison modules. The manuscript uses `mle` and `dwhittle`. Standard `whittle` is also available for diagnostics.
 
 | File in `benchmarks/` | Purpose |
 |---|---|
@@ -48,17 +48,10 @@ Each run saves its configuration, provenance, training history, checkpoint, cali
 
 The study used Python 3.10 with NumPy, SciPy, mpmath, pandas, PyTorch, and threadpoolctl. Numba accelerates exact Gaussian likelihood calculations.
 
-From the repository root, extract the archives if the two directories are absent.
+Run all commands from the repository root, where `tfbm_estimation_v2.py`, `tfbm/`, and `benchmarks/` sit side by side. In Bash, add both the root and the benchmark directory to the module search path so Python can import `tfbm` and `mc_comparison`.
 
 ```bash
-unzip tfbm.zip -d tfbm
-unzip benchmarks.zip -d benchmarks
-```
-
-Make `mc_comparison.py` importable in the current shell.
-
-```bash
-export PYTHONPATH="$PWD/benchmarks${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PWD:$PWD/benchmarks${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
 ### Train and evaluate the neural estimators
@@ -131,13 +124,11 @@ NN timing includes preprocessing, feature extraction, normalization with saved c
 
 At $\lambda=1.0$, the NN tended to underestimate tempering, especially at $H=0.35$ and $H=0.65$, the tested values closest to one-half. At exactly $H=1/2$, TFBM-II reduces to Brownian motion for every $\lambda$. The path distribution therefore cannot identify $\lambda$ at that point.
 
-## Private review copy
-
-Private review copy for the December 18, 2026 manuscript. Keep private pending coauthor review. Review.md uses printed page numbers. The original logs contain host names and local paths. Review these before publication.
+## Reproduce the manuscript results
 
 ### Rebuild the tables
 
-Run from this directory in a fresh Python environment. The audit used Python 3.12, NumPy 2.3.5, SciPy 1.17.0 and pandas 2.2.3. No GPU is needed for table generation.
+Run from this directory in a fresh Python environment. The table scripts were tested with Python 3.12, NumPy 2.3.5, SciPy 1.17.0 and pandas 2.2.3. No GPU is needed for table generation.
 
     python -m pip install numpy==2.3.5 scipy==1.17.0 pandas==2.2.3
     OPENBLAS_NUM_THREADS=3 python table4.py
@@ -154,9 +145,7 @@ Run from this directory in a fresh Python environment. The audit used Python 3.1
 | 6–8 | results.py → appendixB.csv | Type I, H, lam, loglam in that order |
 | 9–11 | results.py → appendixB.csv | Type II, same order, rep 0 through 999 only |
 
-The main estimates come from I and II (mc_grid_raw.csv) and paired_tfbm* (benchmarks_*_raw.csv). Do not substitute the full 5000-path Type II NN summary. supplement.py checks source hashes and recomputes seed_means.csv. The root also includes the three-seed and seed-1234 statistics CSVs and the additional CRLB CSV. Their identity with specific email attachments is unconfirmed.
-
-For optional PDF comparison run pdftotext -layout Updated_PreSubmission.pdf paper.txt and python check.py paper.txt. comparison.csv records the printed and computed values. The parser assumes this edition and table order. Page indices start at 1. Both halves of Table 4 are checked.
+The main estimates come from I and II (mc_grid_raw.csv) and paired_tfbm* (benchmarks_*_raw.csv). Do not substitute the full 5000-path Type II NN summary. supplement.py checks source hashes and recomputes seed_means.csv. The root also includes the three-seed and seed-1234 statistics CSVs and the additional CRLB CSV.
 
 ### Original experiments
 
@@ -171,10 +160,11 @@ Use the archived provenance.json and run_config.json for each run. The training 
     python benchmarks/run_tfbm2_benchmarks.py --pipeline-dir . --nn-run II --n-mc 1000 --methods mle --nn-timing-paths 10 --out-dir new/pairedII_mle
     python benchmarks/run_tfbm2_benchmarks.py --pipeline-dir . --nn-run II --n-mc 1000 --methods dwhittle --nn-timing-paths 10 --out-dir new/pairedII_dw
 
-tfbm/ implements simulation. Both training sources contain preprocessing, features, network, training and evaluation. Only Type II defaults and comments differ. I and II contain original weights and calibration. independent_seed_runs holds both extra checkpoints. seeds/original_paths.csv.gz holds path fingerprints. seeds/run_paired_seed.py and historical_notes.md are earlier templates for different seeds. replay.py is a reconstructed launcher for the recorded seeds and training hash, not the original Nova launcher. It has not been GPU-tested. Run the benchmark commands against the archived runs as shown or point --nn-run to a new matching run. New wall times depend on hardware. The table scripts read archived paths by default.
+tfbm/ implements simulation. Both training sources contain preprocessing, features, network, training and evaluation. Only Type II defaults and comments differ. I and II contain original weights and calibration. independent_seed_runs holds both extra checkpoints. seeds/original_paths.csv.gz holds path fingerprints. `seeds/replay.py` is a reconstructed launcher for the recorded seeds and training hash, not the original Nova launcher. It has not been GPU-tested. Run the benchmark commands against the archived runs as shown or point --nn-run to a new matching run. New wall times depend on hardware. The table scripts read archived paths by default.
 
-### Updated manuscript and supplementary plot
-The editable Overleaf project is not included. Review.md gives the review for this edition. The PDF has no numbered figures. To recreate the additional PDF and PNG plots, install matplotlib and run python plot_results.py after results.py. Each column holds H fixed and each row shows errors for one target. Horizontal positions are equally spaced categories.
+### Supplementary plot
+
+After running `results.py`, install Matplotlib and run `python plot_results.py` to generate PDF and PNG plots. Each column holds H fixed and each row shows errors for one target. Horizontal positions are equally spaced categories.
 
 For an integrity check, run sha256sum -c SHA256SUMS before regenerating outputs. Small floating-point or formatting differences may change file hashes after regeneration.
 
