@@ -1,66 +1,61 @@
 # Feature-based neural estimation for tempered fractional Brownian motion
 
-This repository has code for the TFBM Neural Network Estimation, which is about figuring out the Hurst parameter $H$ and the tempering parameter $\lambda$. It does this using a single regularly sampled path from tempered fractional Brownian motion, either Type I (TFBM-I) or Type II (TFBM-II). The code helps estimate these parameters from this data.
+Estimate the Hurst parameter $H$ and tempering parameter $\lambda$ from a single regularly sampled path of tempered fractional Brownian motion (TFBM). Choose the process type before estimation. TFBM-I and TFBM-II each have a separately trained residual neural network.
 
-We train a residual neural network for each type of process. These networks look at the same 52 features from different scales and try to predict two important parameters: $H$ and $\log \lambda$. In a simulation study, we compare how well this neural network (NN) works against two other methods: exact Gaussian maximum likelihood (MLE) and debiased Whittle estimation (dWhittle), using the same simulated data for all three.
+Both networks use 52 multiscale features to predict $H$ and $\log\lambda$. The study compares the neural network (NN), exact Gaussian maximum likelihood (MLE), and debiased Whittle (dWhittle) estimators on the same simulated paths.
 
 ## How the code works
 
 ### Neural estimation
 
-`tfbm_estimation_v2.py` runs the neural estimation pipeline:
+`tfbm_estimation_v2.py` runs four steps.
 
-- **Simulate trajectories.** We need to pick some parameter values, create some simulated paths, and get them ready for the next step where we pull out the important features.
+1. **Simulate paths.** Sample parameter pairs and generate trajectories for the selected process.
+2. **Extract features.** Compute 11 increment autocorrelations, 10 log detrending moving-average statistics, 11 log time-averaged mean squared displacement statistics, 16 log $p$-variation statistics, and four measures of slope and changes in slope across scales.
+3. **Calibrate and train.** Estimate feature means and standard deviations on a separate calibration sample. Train on fresh simulations with a bounded output for $H$ and a linear output for $\log\lambda$. Select the checkpoint using validation performance.
+4. **Predict and evaluate.** Apply the saved preprocessing and normalization to new paths. Exponentiate the predicted log tempering parameter to recover $\lambda$. Evaluate all three targets on the Monte Carlo grid.
 
-- **Extract key details from the data.** We need to calculate 11 increment autocorrelations, 10 log detrending moving-average statistics, 11 log time-averaged mean squared displacement statistics, 16 log $p$-variation statistics, and four statistics that look at slopes and changes in slope at different scales.
-
-- **Get it just right and teach the system.** First, look at some separate data to figure out the average and spread of each feature. Then, use fresh simulated data to teach the residual network. The network uses a bounded output for $H$ and a linear output for $\log \lambda$. Pick the best version of the system based on how well it does on the validation test.
-
-- **Predict and evaluate.** Take the new paths and get them ready like you did before. Then, use the model to make a prediction and convert the predicted $\log \lambda$ back to $\lambda$. After that, check how well the model did by looking at $H$, $\lambda$, and $\log \lambda$ on the Monte Carlo grid.
-
-The script stores the setup for a run, what led to the results, the history of training, the trained model, how features are adjusted, and the outcomes from Monte Carlo tests. The `predict_paths()` function uses a model that's already been set up and its adjustment values to work with raw data from paths.
+Each run saves its configuration, provenance, training history, checkpoint, calibration statistics, and Monte Carlo results. Use `predict_paths()` with the saved model and calibration statistics to estimate parameters from raw paths.
 
 ### Simulation package
 
-`tfbm.zip` has version `2.0-oct2026` of the simulator package. You need to extract this into a folder called tfbm.
+`tfbm.zip` contains simulator version `2.0-oct2026`.
 
-| File | What it does |
-| --- | --- |
-| `TFBM.py` | This script sets up a shared interface for the simulator. It checks parameters are correct, builds a covariance matrix, and generates paths or increments. |
-| `TFBM1.py` | This script defines the Type I process and also does some covariance calculations. |
-| `TFBM2.py` | This script defines what's called a Type II process. It also does some covariance calculations. These calculations even use mpmath for certain evaluations. |
-| `approx.py` | This script uses the Wood–Chan method to create a special kind of embedding. It then calculates the eigenvalues of this embedding and uses them to generate random Gaussian increments, which it does quickly using a technique called FFT-based sampling. |
-| `__init__.py` | This file lets you use the simulator classes when you import from the tfbm package. |
+| File in `tfbm/` | Purpose |
+|---|---|
+| `TFBM.py` | Validates parameters, constructs the covariance matrix, and generates paths or increments. |
+| `TFBM1.py` | Defines the Type I process and its covariance. |
+| `TFBM2.py` | Defines the Type II process and uses `mpmath` for selected covariance evaluations. |
+| `approx.py` | Computes Wood–Chan circulant embedding eigenvalues and samples Gaussian increments by FFT. |
+| `__init__.py` | Exposes the simulator classes. |
 
 ### Likelihood benchmarks and paired comparisons
 
-`benchmarks.zip` has all the code for calculating likelihood, running Monte Carlo tests, and checking results.
+`benchmarks.zip` contains the estimation and comparison modules. The manuscript uses `mle` and `dwhittle`. Standard `whittle` is also available for diagnostics.
 
-| File | What it does |
-| --- | --- |
-| `tfbm1_benchmarks.py` | This script does a few key things: it calculates the covariance and spectrum of Type I increments, fits the model using exact Gaussian MLE and Whittle estimators, and calculates Fisher information. |
-| `tfbm2_benchmarks.py` | This script does the same calculations for Type II using the Type II increment model. |
-| `run_tfbm1_benchmarks.py` | This script runs the benchmark pipeline that everyone uses for Type I. |
-| `run_tfbm2_benchmarks.py` | This script runs the shared benchmark pipeline for Type II. |
-| `mc_benchmark_runner.py` | This script handles the simulation and makes sure the results match up. It takes a directory from a previous run, checks the new paths against the old ones, and compares the estimates on those shared paths. It can also measure how long things take to run one after the other. |
-| `mc_comparison.py` | This script sets up a grid to compare things, makes sure paths are correct by hashing the raw data, lines up estimates based on shared paths, and calculates Monte Carlo standard errors and paired RMSE differences. The NN script also uses this module. |
-| `validate_tfbm1_benchmarks.py` | This script checks how the Type I estimator works with simulated data and creates a table of Cramér–Rao lower bounds for the variances of unbiased estimators. |
-| `validate_tfbm2_benchmarks.py` | This script checks how the Type II estimator works and creates a table to show the Cramér–Rao lower bound. It also gives you the option to find the exact Gaussian bounds. |
-
-The manuscript uses two main methods to compare things: mle and dwhittle. We also have some benchmark modules that use the standard whittle method to help us check how things are working.
+| File in `benchmarks/` | Purpose |
+|---|---|
+| `tfbm1_benchmarks.py` | Computes Type I increment covariances, spectra, and Fisher information and fits Gaussian MLE and Whittle estimators. |
+| `tfbm2_benchmarks.py` | Implements the same calculations for Type II increments. |
+| `run_tfbm1_benchmarks.py` | Runs Type I comparisons. |
+| `run_tfbm2_benchmarks.py` | Runs Type II comparisons. |
+| `mc_benchmark_runner.py` | Regenerates and verifies paths against a saved NN run, compares estimates, and optionally times serial execution. |
+| `mc_comparison.py` | Defines the shared grid, hashes raw paths, aligns estimates, and computes Monte Carlo standard errors and paired RMSE differences. The NN pipeline also imports this module. |
+| `validate_tfbm1_benchmarks.py` | Checks Type I estimators on simulated data and tabulates Cramér–Rao variance bounds. |
+| `validate_tfbm2_benchmarks.py` | Checks Type II estimators and tabulates bounds, with an option for exact Gaussian bounds. |
 
 ## Getting started
 
-The study used Python 3.10 along with some other tools like NumPy, SciPy, mpmath, pandas, PyTorch, and threadpoolctl. It also used Numba to speed up the exact Gaussian likelihood calculations.
+The study used Python 3.10 with NumPy, SciPy, mpmath, pandas, PyTorch, and threadpoolctl. Numba accelerates exact Gaussian likelihood calculations.
 
-Start in the main repository folder and extract the two code archives into their own separate folders.
+From the repository root, extract the archives if the two directories are absent.
 
 ```bash
 unzip tfbm.zip -d tfbm
 unzip benchmarks.zip -d benchmarks
 ```
 
-To get the estimator to work, you need to add the benchmark directory to Python's list of places it looks for modules. This way, it can find and import the `mc_comparison.py` file. You can do this by running a command in Bash:
+Make `mc_comparison.py` importable in the current shell.
 
 ```bash
 export PYTHONPATH="$PWD/benchmarks${PYTHONPATH:+:$PYTHONPATH}"
@@ -68,18 +63,16 @@ export PYTHONPATH="$PWD/benchmarks${PYTHONPATH:+:$PYTHONPATH}"
 
 ### Train and evaluate the neural estimators
 
-To get started, you need to run a command that matches the type of process you're interested in learning more about.
+Run the command for the desired process type. Add `--smoke` for a quick pipeline check.
 
 ```bash
 python tfbm_estimation_v2.py --type 1 --results-root ./submission_runs
 python tfbm_estimation_v2.py --type 2 --results-root ./submission_runs
 ```
 
-`--type` is used to choose the process, and `--results-root` is where you set the main folder for the output. If you want to do a quick test of the training and evaluation, just add `--smoke`.
-
 ### Run the likelihood comparisons
 
-When you're done with the NN runs, go back and swap out each `path/to/...` argument with the actual run directory that was created in the `submission_runs/` folder.
+Replace each `path/to/...` placeholder with the actual run directory created under `submission_runs/`.
 
 ```bash
 python benchmarks/run_tfbm1_benchmarks.py \
@@ -90,24 +83,29 @@ python benchmarks/run_tfbm2_benchmarks.py \
   --methods mle,dwhittle --n-mc 1000 --out-dir paired_tfbm2
 ```
 
-`--pipeline-dir .` tells us where to find the main project files, and `--nn-run` is used to pick the run we want to compare predictions and paths for. We use `--n-mc` to decide how many paths we want to try for each setting. If we want to see how long things take, we can add `--nn-timing-paths 10` to get the timing for 10 paths in each setting.
+`--pipeline-dir .` points to the repository root. Each `--nn-run` supplies the reference paths and predictions. The value of `--n-mc` sets the number of paths per parameter setting. Add `--nn-timing-paths 10` to time ten NN predictions per setting.
 
-The benchmark scripts create basic estimates and summaries for each cell, as well as comparisons of differences and checks to verify the paths. They also keep track of how long each path takes and give a summary of the timings when the timing feature is turned on.
+Outputs include raw estimates, summaries by setting, paired differences, and path verification results. Timing runs also save per-path times and summaries.
 
-##Simulation design
+## Simulation design
 
-Each path has 4,096 data points with 4,095 unit-spaced increments. There are two types, and both use certain values for H - these are 0.15, 0.35, 0.65, and 0.85 - and for lambda - these are 0.001, 0.01, 0.1, and 1.0. Type I is a bit different, it also uses lambda values of 0.3 and 0.6, which means there are 24 different setups for Type I and 16 for Type II.
+Each path contains 4,096 observations and 4,095 unit-spaced increments. Both processes use $H$ values of 0.15, 0.35, 0.65, and 0.85.
 
-The three estimators use the same paths in each setup. They use 5,000 paths per setting for Type I and 1,000 paths per setting for Type II. For Type II, they compare pairs using the first 1,000 of the 5,000 original neural network predictions per setting. To verify the paths, they check the fingerprints of the original paths before making any changes.
+| Process | Tempering values | Settings | Paired paths per setting |
+|---|---|---:|---:|
+| TFBM-I | 0.001, 0.01, 0.1, 0.3, 0.6, 1.0 | 24 | 5,000 |
+| TFBM-II | 0.001, 0.01, 0.1, 1.0 | 16 | 1,000 |
 
-The study looks at how accurate the results are for $H$, $\lambda$, and $\log \lambda$, and it checks for any bias. It also calculates the root mean squared error (RMSE) for each setting. When it averages the RMSEs across settings, it gives each setting the same importance. To understand how reliable the results are, the study uses something called Monte Carlo standard errors. When comparing the errors, the study makes sure to consider that the methods use the same paths, which is taken into account in the paired RMSE comparisons.
+All three methods use identical paths within each setting. Raw path fingerprints verify the pairing before preprocessing. For Type II, use only the first 1,000 of the 5,000 NN predictions per setting (replicates 0–999).
+
+The study reports bias and root mean squared error (RMSE) for $H$, $\lambda$, and $\log\lambda$. Mean RMSE gives each setting equal weight. Monte Carlo standard errors for RMSE differences account for the pairing.
 
 ## Reported training runs
 
-We used the same master seed, 1234, for both runs, and we picked $\log \lambda$ uniformly between $\log(0.001)$ and $\log(1.5)$.
+Both primary runs used master seed `1234` and sampled $\log\lambda$ uniformly between $\log(0.001)$ and $\log(1.5)$.
 
-| Process | Batch size | Paths for calibration | Validation paths | Number of epochs done | Chosen epoch |
-| --- | ---: | ---: | ---: | ---: | ---: |
+| Process | Batch size | Calibration paths | Validation paths | Epochs completed | Selected epoch |
+|---|---:|---:|---:|---:|---:|
 | TFBM-I | 64 | 8,192 | 13,107 | 36 | 26 |
 | TFBM-II | 16 | 8,192 | 3,277 | 50 | 40 |
 
@@ -115,26 +113,71 @@ We used the same master seed, 1234, for both runs, and we picked $\log \lambda$ 
 
 ### TFBM-I estimation accuracy
 
-When we look at the results for $\lambda=0.01$ and $\lambda=0.1$, we can see that the mean Hurst RMSE across the eight settings was pretty similar for the two methods: 0.01254 for the neural network and 0.01233 for exact MLE. This was also the case when we looked at the original scale for $\lambda$. Compared to dWhittle, the neural network did a good job, with similar Hurst RMSE and even lower tempering RMSE - on both the original and log scales - in these settings.
+Across the eight settings with $\lambda=0.01$ or $0.1$, mean RMSE for $H$ was **0.01254 for the NN and 0.01233 for exact MLE**. The two methods also had similar RMSE for $\lambda$. Compared with dWhittle, the NN had similar Hurst RMSE and lower tempering RMSE on both the original and log scales.
 
-When we look at the results for $\lambda=0.3$ and $\lambda=0.6$, we can see that the exact MLE method gave us the smallest mean RMSE for $H$, $\lambda$, and $\log \lambda$. This was the case for all three.
-
-The manuscript also gives the square roots of the exact Gaussian Cramér–Rao variance bounds for the original 16 Type I settings. This helps us know what to expect for the standard deviations of estimators that are not biased.
+Across the eight settings with $\lambda=0.3$ or $0.6$, exact MLE had the lowest mean RMSE for all three targets. For the original 16 Type I settings, the manuscript also reports square roots of exact Gaussian Cramér–Rao variance bounds as standard deviation benchmarks for unbiased estimators.
 
 ### TFBM-I computation time
 
-| Method | Average time taken per path on a single CPU thread |
-| --- | ---: |
-| Trained neural network | 3.30 ms |
+| Method | Mean time per path on one CPU thread |
+|---|---:|
+| Trained NN | 3.30 ms |
 | Debiased Whittle | 0.712 s |
 | Exact Gaussian MLE | 1.443 s |
 
-The time it takes for a neural network to work includes getting the path ready, pulling out important details, making sure everything is on the same scale using saved settings, and making a guess. The per-path timing excludes offline training and path generation.
+NN timing includes preprocessing, feature extraction, normalization with saved calibration statistics, and inference. It excludes offline training and path generation.
 
 ### TFBM-II tempering bias
 
-At $\lambda=1.0$, the neural network had a habit of underestimating tempering. This was especially true when we looked at the tested Hurst values closest to $1/2$. When $H$ was exactly $1/2$, something interesting happened: TFBM-II became the same as Brownian motion, no matter what $\lambda$ was, which means the trajectory distribution stayed the same no matter how much tempering was done.
+At $\lambda=1.0$, the NN tended to underestimate tempering, especially at $H=0.35$ and $H=0.65$, the tested values closest to one-half. At exactly $H=1/2$, TFBM-II reduces to Brownian motion for every $\lambda$. The path distribution therefore cannot identify $\lambda$ at that point.
 
-## Maintainer
+## Private review copy
 
-If you have any questions about the code or how the simulation was set up, contact Prosper Aimé Tchoumo or Farzad Sabzikar. You can also open a GitHub issue to ask about the results they found.
+Private review copy for the December 18, 2026 manuscript. Keep private pending coauthor review. Review.md uses printed page numbers. The original logs contain host names and local paths. Review these before publication.
+
+### Rebuild the tables
+
+Run from this directory in a fresh Python environment. The audit used Python 3.12, NumPy 2.3.5, SciPy 1.17.0 and pandas 2.2.3. No GPU is needed for table generation.
+
+    python -m pip install numpy==2.3.5 scipy==1.17.0 pandas==2.2.3
+    OPENBLAS_NUM_THREADS=3 python table4.py
+    python results.py
+    python supplement.py
+
+| Table | Script and output | Inputs |
+|---|---|---|
+| 1 | supplement.py → table1.csv | Feature constants in tfbm_estimation_v2.py |
+| 2 | results.py → table2.csv | Arithmetic means of cell RMSEs from raw estimates |
+| 3 | results.py → table3.csv | Paired influence values, independent cells, unrounded differences |
+| 4 | table4.py → table4.csv | benchmarks/tfbm1_benchmarks.py, exact 4095-increment Gaussian Fisher with nuisance log variance. Multiply log-scale SD by λ. No saved inputs required. |
+| 5 | results.py → table5.csv | Three paired folders, serial_timing_raw.csv. Compare NN within session. |
+| 6–8 | results.py → appendixB.csv | Type I, H, lam, loglam in that order |
+| 9–11 | results.py → appendixB.csv | Type II, same order, rep 0 through 999 only |
+
+The main estimates come from I and II (mc_grid_raw.csv) and paired_tfbm* (benchmarks_*_raw.csv). Do not substitute the full 5000-path Type II NN summary. supplement.py checks source hashes and recomputes seed_means.csv. The root also includes the three-seed and seed-1234 statistics CSVs and the additional CRLB CSV. Their identity with specific email attachments is unconfirmed.
+
+For optional PDF comparison run pdftotext -layout Updated_PreSubmission.pdf paper.txt and python check.py paper.txt. comparison.csv records the printed and computed values. The parser assumes this edition and table order. Page indices start at 1. Both halves of Table 4 are checked.
+
+### Original experiments
+
+Use the archived provenance.json and run_config.json for each run. The training environment used Python 3.10.2, NumPy 2.2.6, SciPy 1.15.3, pandas 2.3.3, mpmath 1.3.0 and PyTorch 2.5.1 with CUDA 12.1. Use an A100 for comparable training. Install numba for accelerated likelihoods. Run in a separate output directory. Load only trusted checkpoints.
+
+    export PYTHONPATH="$PWD:$PWD/benchmarks"
+    python seeds/tfbm_estimation_v2.py --type 1 --seed 1234 --workers 12 --results-root new/I
+    python tfbm_estimation_v2.py --type 2 --seed 1234 --workers 12 --results-root new/II
+    python seeds/replay.py 2021 --results-root new/extra
+    python seeds/replay.py 2027 --results-root new/extra
+    python benchmarks/run_tfbm1_benchmarks.py --pipeline-dir . --nn-run I --n-mc 5000 --nn-timing-paths 10 --out-dir new/pairedI
+    python benchmarks/run_tfbm2_benchmarks.py --pipeline-dir . --nn-run II --n-mc 1000 --methods mle --nn-timing-paths 10 --out-dir new/pairedII_mle
+    python benchmarks/run_tfbm2_benchmarks.py --pipeline-dir . --nn-run II --n-mc 1000 --methods dwhittle --nn-timing-paths 10 --out-dir new/pairedII_dw
+
+tfbm/ implements simulation. Both training sources contain preprocessing, features, network, training and evaluation. Only Type II defaults and comments differ. I and II contain original weights and calibration. independent_seed_runs holds both extra checkpoints. seeds/original_paths.csv.gz holds path fingerprints. seeds/run_paired_seed.py and historical_notes.md are earlier templates for different seeds. replay.py is a reconstructed launcher for the recorded seeds and training hash, not the original Nova launcher. It has not been GPU-tested. Run the benchmark commands against the archived runs as shown or point --nn-run to a new matching run. New wall times depend on hardware. The table scripts read archived paths by default.
+
+### Updated manuscript and supplementary plot
+The editable Overleaf project is not included. Review.md gives the review for this edition. The PDF has no numbered figures. To recreate the additional PDF and PNG plots, install matplotlib and run python plot_results.py after results.py. Each column holds H fixed and each row shows errors for one target. Horizontal positions are equally spaced categories.
+
+For an integrity check, run sha256sum -c SHA256SUMS before regenerating outputs. Small floating-point or formatting differences may change file hashes after regeneration.
+
+## Maintainers
+
+Contact Prosper Aimé Tchoumo or Farzad Sabzikar about the code or simulation design. For questions about the results, open a GitHub issue in the repository.
