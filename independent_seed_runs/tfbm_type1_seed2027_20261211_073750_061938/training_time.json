@@ -1,0 +1,6 @@
+{
+  "calibration_wall_seconds": 45.742833741998766,
+  "training_wall_seconds": 36027.38511843997,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "master_seed": 2027
+}
